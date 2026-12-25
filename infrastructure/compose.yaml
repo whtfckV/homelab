@@ -28,6 +28,8 @@ services:
       TZ: ${TZ:-Etc/UTC}
     ports:
       - "${HOST_IP:?Set HOST_IP}:80:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
     networks:
       - infra
     logging: *logging

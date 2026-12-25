@@ -15,6 +15,7 @@ known_hosts
 *.pfx
 *.ovpn
 *.conf
+!infrastructure/nginx/conf.d/*.conf
 secrets/
 private/
 local/
