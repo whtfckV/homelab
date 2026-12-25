@@ -1,19 +1,24 @@
 # Homelab
 
-A Docker Compose project for running a DNS filter on a Linux host. The current [Compose file](infrastructure/compose.yaml) defines AdGuard Home. Caddy and Homepage are planned.
+The [Compose file](infrastructure/compose.yaml) runs AdGuard Home for DNS filtering and NGINX for HTTP on a Linux host. Both services share the `infra` network.
 
-**Status** · The Compose configuration has been validated locally. Deployment and DNS resolution on the target host have not been verified.
+**Status** · DNS resolution and filtering have been verified with AdGuard Home. The updated Compose configuration passed local validation. NGINX deployment and HTTP access on the target host are still unverified.
 
 ## Review before deployment
 
 | Host port | Purpose | Access to allow |
 | --- | --- | --- |
 | 53/udp and 53/tcp | DNS queries | Trusted clients only |
-| 3000/tcp | Initial setup | Administrator during setup |
+| 80/tcp | NGINX default HTTP site | Trusted clients only |
+| 3000/tcp by default | AdGuard Home setup and administration | Administrator only |
 
-Set `HOST_IP` to the server's LAN IPv4 address in `infrastructure/.env`. The address in `.env.example` is illustrative. All three ports bind to the selected address. [Binding a port](https://docs.docker.com/engine/network/port-publishing/) does not restrict which clients may connect. Check firewall rules and keep the setup wizard off the public internet.
+Set `HOST_IP` to the server's LAN IPv4 address in `infrastructure/.env`. The address in `.env.example` is illustrative. All published ports bind to the selected address. [Binding a port](https://docs.docker.com/engine/network/port-publishing/) does not restrict which clients may connect. Check firewall rules and keep the admin interface off the public internet.
 
-The stack has no reverse proxy yet. Plan how to reach the admin interface after setup before removing the temporary port. Leave the router's DNS settings unchanged until a single client can resolve names through the new service and you have tested a fallback.
+## First HTTP check
+
+After starting NGINX, open `http://<HOST_IP>/` from a trusted LAN client. Expect the NGINX welcome page. The image uses its default configuration, so HTTP requests do not yet reach AdGuard Home.
+
+Keep the direct admin port (`ADGUARD_SETUP_PORT`, default `3000`) published until you have verified access through a reverse proxy. The AdGuard Home web interface must listen on port 3000 inside the container for this mapping to work.
 
 ## Validate the configuration
 
@@ -37,6 +42,8 @@ Both paths below are relative to the Compose file. They are excluded from Git.
 Keep backups of these directories private. Docker log rotation applies to container output. Configure DNS query retention separately in AdGuard Home.
 
 ## Rollback
+
+If the HTTP check fails, stop only the `nginx` service. Leave AdGuard Home running so clients can continue resolving DNS names.
 
 If a test client loses DNS resolution, restore its previous DNS settings before stopping the service. If the router distributes the new DNS address, restore its previous settings and renew client leases first. Keep both data directories for recovery.
 

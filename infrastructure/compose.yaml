@@ -20,5 +20,17 @@ services:
     networks:
       - infra
     logging: *logging
+
+  nginx:
+    image: nginx:1.30.9
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+    ports:
+      - "${HOST_IP:?Set HOST_IP}:80:80"
+    networks:
+      - infra
+    logging: *logging
+
 networks:
   infra:
