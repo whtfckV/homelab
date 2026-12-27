@@ -6,6 +6,8 @@ The [Compose file](infrastructure/compose.yaml) runs AdGuard Home for DNS filter
 
 ## Review before deployment
 
+NGINX also joins the external `reverse_proxy` network. If it does not exist on the target Docker host, create it once before starting the stack with `docker network create reverse_proxy`. Compose leaves this network in place when the stack is removed. AdGuard Home stays on `infra` only.
+
 | Host port | Purpose | Access to allow |
 | --- | --- | --- |
 | 53/udp and 53/tcp | DNS queries | Trusted clients only |
