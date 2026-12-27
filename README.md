@@ -2,23 +2,24 @@
 
 The [Compose file](infrastructure/compose.yaml) runs AdGuard Home for DNS filtering and NGINX for HTTP on a Linux host. Both services share the `infra` network.
 
-**Status** · DNS resolution and filtering have been verified with AdGuard Home. The updated Compose configuration passed local validation. NGINX deployment and HTTP access on the target host are still unverified.
+**Status** · DNS resolution, filtering and HTTP access through NGINX have been verified. Removal of the direct admin port still needs verification on the host.
 
 ## Review before deployment
 
 | Host port | Purpose | Access to allow |
 | --- | --- | --- |
 | 53/udp and 53/tcp | DNS queries | Trusted clients only |
-| 80/tcp | NGINX default HTTP site | Trusted clients only |
-| 3000/tcp by default | AdGuard Home setup and administration | Administrator only |
+| 80/tcp | AdGuard Home administration through NGINX | Administrator only |
 
 Set `HOST_IP` to the server's LAN IPv4 address in `infrastructure/.env`. The address in `.env.example` is illustrative. All published ports bind to the selected address. [Binding a port](https://docs.docker.com/engine/network/port-publishing/) does not restrict which clients may connect. Check firewall rules and keep the admin interface off the public internet.
 
-## First HTTP check
+## Check the reverse proxy
 
-After starting NGINX, open `http://<HOST_IP>/` from a trusted LAN client. Expect the NGINX welcome page. The image uses its default configuration, so HTTP requests do not yet reach AdGuard Home.
+The stack assumes an existing AdGuard Home installation with the web interface listening on port 3000 inside the container. Start AdGuard Home before NGINX. Point the local DNS record for `adguard.home.arpa` at `HOST_IP`.
 
-Keep the direct admin port (`ADGUARD_SETUP_PORT`, default `3000`) published until you have verified access through a reverse proxy. The AdGuard Home web interface must listen on port 3000 inside the container for this mapping to work.
+From a trusted LAN client, check that `http://adguard.home.arpa/` opens the panel, `http://<HOST_IP>/` returns 404 and `http://<HOST_IP>:3000/` is unreachable. HTTP is unencrypted. Restrict access to a trusted network.
+
+NGINX resolves `adguard` when it loads the configuration. If the container IP changes after recreation, check the NGINX configuration and reload it once AdGuard Home is running.
 
 ## Validate the configuration
 
@@ -43,7 +44,7 @@ Keep backups of these directories private. Docker log rotation applies to contai
 
 ## Rollback
 
-If the HTTP check fails, stop only the `nginx` service. Leave AdGuard Home running so clients can continue resolving DNS names.
+If the HTTP check fails, keep AdGuard Home running while checking DNS and NGINX. To restore direct admin access, restore the previous port mapping and recreate only AdGuard Home. Expect a brief DNS interruption. Restrict the restored port to administrators.
 
 If a test client loses DNS resolution, restore its previous DNS settings before stopping the service. If the router distributes the new DNS address, restore its previous settings and renew client leases first. Keep both data directories for recovery.
 

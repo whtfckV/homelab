@@ -13,7 +13,6 @@ services:
     ports:
       - "${HOST_IP:?Set HOST_IP}:53:53"
       - "${HOST_IP:?Set HOST_IP}:53:53/udp"
-      - "${HOST_IP:?Set HOST_IP}:${ADGUARD_SETUP_PORT:-3000}:3000"
     volumes:
       - ./adguard/conf:/opt/adguardhome/conf
       - ./adguard/work:/opt/adguardhome/work
