@@ -2,7 +2,7 @@
 
 The [Compose file](infrastructure/compose.yaml) runs AdGuard Home for DNS filtering and NGINX for HTTP on a Linux host. Both services share the `infra` network.
 
-**Status** · DNS resolution, filtering and HTTP access through NGINX have been verified. Removal of the direct admin port still needs verification on the host.
+**Status** · DNS resolution and filtering have been verified. After removing the port 3000 mapping, a LAN client could still open the panel through NGINX and could no longer reach it directly on port 3000.
 
 ## Review before deployment
 
@@ -19,7 +19,7 @@ The stack assumes an existing AdGuard Home installation with the web interface l
 
 From a trusted LAN client, check that `http://adguard.home.arpa/` opens the panel, `http://<HOST_IP>/` returns 404 and `http://<HOST_IP>:3000/` is unreachable. HTTP is unencrypted. Restrict access to a trusted network.
 
-NGINX resolves `adguard` when it loads the configuration. If the container IP changes after recreation, check the NGINX configuration and reload it once AdGuard Home is running.
+NGINX uses Docker's embedded DNS server to track changes to the IPv4 address of `adguard`. The resolver caches answers for 10 seconds. After a container IP change, requests may fail until NGINX refreshes the address. Automatic recovery after an IP change still needs verification on the host.
 
 ## Validate the configuration
 
